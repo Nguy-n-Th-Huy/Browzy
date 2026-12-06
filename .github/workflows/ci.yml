@@ -1,0 +1,24 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Fails if host/npm-shrinkwrap.json is out of sync with host/package.json.
+      - name: Install host dependencies (lockfile must be in sync)
+        working-directory: host
+        run: npm ci --ignore-scripts
+      # Fails if *.prev / .pyc / egg-info files are tracked (scripts/check-no-junk.sh).
+      - name: No tracked junk files
+        run: bash scripts/check-no-junk.sh
+      - name: Run all tests
+        run: node scripts/run-tests.mjs
