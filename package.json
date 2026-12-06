@@ -1,0 +1,11 @@
+{
+  "name": "browzy-in-chrome",
+  "private": true,
+  "type": "module",
+  "description": "Repo-level scripts. The companion's own package is host/package.json.",
+  "scripts": {
+    "test": "node scripts/run-tests.mjs",
+    "check:junk": "bash scripts/check-no-junk.sh"
+  },
+  "engines": { "node": ">=18" }
+}
