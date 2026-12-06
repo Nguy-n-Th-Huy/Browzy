@@ -184,7 +184,9 @@ function stopCompanion() {
   if (companionChild) {
     try {
       companionChild.kill();
-    } catch {}
+    } catch {
+      // child may already have exited; nothing left to stop
+    }
     companionChild = null;
   }
 }
@@ -205,7 +207,9 @@ function handleAgentMessageFromExtension(envelope) {
       try {
         companionChild.send(wrapAgentMessage(envelope));
         return;
-      } catch {}
+      } catch {
+        // IPC channel closed mid-send; fall through to the error reply below
+      }
     }
     // Spawn just kicked off (or failed transiently): ack minimally so the
     // panel does not wait past its own timeout; the companion resumes
@@ -223,7 +227,9 @@ function handleAgentMessageFromExtension(envelope) {
   }
   try {
     companionChild.send(wrapAgentMessage(envelope));
-  } catch {}
+  } catch {
+    // IPC channel closed; the extension's request timeout reports the failure
+  }
 }
 
 const RETRY_MS = 1500;
@@ -263,7 +269,9 @@ function onIncomingConnection(socket) {
     let msg = null;
     try {
       msg = JSON.parse(firstLine);
-    } catch {}
+    } catch {
+      // not JSON: msg stays null and is handled as a malformed first line
+    }
 
     classified = true;
     clearTimeout(classifyTimer);
@@ -404,7 +412,9 @@ function routeFromExtension(msg) {
     for (const socket of clients.values()) {
       try {
         if (!socket.destroyed) socket.write(line);
-      } catch {}
+      } catch {
+        // client socket died mid-write; its close handler removes it from `clients`
+      }
     }
     // Also push it into the supervised companion (task 6.3: route recorder
     // completion to companion sessions). The recording is already durably on
@@ -431,7 +441,9 @@ function routeFromExtension(msg) {
             })
           )
         );
-      } catch {}
+      } catch {
+        // best-effort notification to the extension; dropping it is harmless
+      }
     }
     return;
   }
@@ -443,7 +455,9 @@ function routeFromExtension(msg) {
       if (socket && !socket.destroyed) {
         socket.write(JSON.stringify({ ...msg, id: originalId }) + "\n");
       }
-    } catch {}
+    } catch {
+      // requesting client disconnected before the reply; nobody left to answer
+    }
   }
   // Anything else: the client that asked is gone, or we never issued this id.
 }
@@ -801,7 +815,9 @@ function refreshOwnHeartbeat() {
   if (!myBrowser) return;
   try {
     writeHeartbeat(myBrowser, process.pid, ownsBridge);
-  } catch {}
+  } catch {
+    // best-effort heartbeat; the next refresh tick retries
+  }
 }
 
 function setOwnsBridge(v) {
@@ -820,7 +836,9 @@ function setBrowserIdentity(name) {
 function restoreClaimPosture() {
   try {
     if (!pipeServer.listening) claimPipe();
-  } catch {}
+  } catch {
+    // claiming the pipe is retried by the normal claim loop
+  }
 }
 
 // One-shot bridge claim for the handoff paths. Unlike claimPipe() it reports
@@ -854,7 +872,9 @@ function tryClaimBridge() {
         setOwnsBridge(true);
         try {
           startCompanion();
-        } catch {}
+        } catch {
+          // companion start is best-effort here; later requests call startCompanion() again
+        }
         done(true);
       };
       pipeServer.once("error", onErr);
@@ -892,7 +912,9 @@ function destroyClientSockets() {
   for (const socket of clients.values()) {
     try {
       socket.destroy();
-    } catch {}
+    } catch {
+      // socket may already be destroyed; we only want it gone
+    }
   }
 }
 
@@ -903,7 +925,9 @@ function waitForHandoffDone(pollMs, timeoutMs) {
       let h = null;
       try {
         h = readHandoff();
-      } catch {}
+      } catch {
+        // handoff file missing or unreadable: treat as no handoff yet and keep polling
+      }
       if (h && (h.status === "done" || h.status === "failed")) {
         resolve(h);
         return;
@@ -969,7 +993,9 @@ async function handleSelectBrowser(msg) {
     const problem = (done && done.error) || "the selected browser did not take over in time";
     try {
       writeHandoff({ target: hit.browser, from: myBrowser, status: "expired" });
-    } catch {}
+    } catch {
+      // marking the handoff expired is best-effort; the error is reported to the caller below
+    }
     await tryClaimBridge();
     fail(`${problem}. ${myBrowser || "This browser"} is still driving automation.`);
   } finally {
@@ -999,7 +1025,9 @@ setInterval(async () => {
       let current = null;
       try {
         current = readHandoff();
-      } catch {}
+      } catch {
+        // handoff file missing or unreadable: treated as no pending request
+      }
       if (!current || current.status !== "requested") break;
       if (await tryClaimBridge()) {
         acquired = true;
@@ -1012,7 +1040,9 @@ setInterval(async () => {
     } else if (current && current.status === "requested") {
       try {
         writeHandoff({ target: h.target, from: h.from || null, status: "failed", error: "the selected browser did not take over in time" });
-      } catch {}
+      } catch {
+        // marking the handoff failed is best-effort; staleness is pruned on read
+      }
     }
   } finally {
     handoffActive = false;
@@ -1101,18 +1131,24 @@ process.stdin.on("end", () => {
   // the ghost window).
   try {
     if (myBrowser) fs.unlinkSync(heartbeatPath(myBrowser, process.pid));
-  } catch {}
+  } catch {
+    // heartbeat file may already be gone; stale files are pruned on read anyway
+  }
   // Extension disconnected. Drop the bridge immediately rather than lingering:
   // with no extension there is no browser link to own, and holding the pipe
   // would stop the host Chrome spawns next from claiming it.
   for (const socket of clients.values()) {
     try {
       socket.destroy();
-    } catch {}
+    } catch {
+      // socket may already be destroyed; we only want it gone
+    }
   }
   try {
     pipeServer.close();
-  } catch {}
+  } catch {
+    // server may already be closed; we are shutting down anyway
+  }
   stopCompanion();
   process.exit(0);
 });
@@ -1146,11 +1182,15 @@ function recordExit(reason) {
     let prev = "";
     try {
       prev = fs.readFileSync(file, "utf-8");
-    } catch {}
+    } catch {
+      // no previous exit log yet: start a fresh one
+    }
     // Keep the last ~200 lines; a cycling host would otherwise write forever.
     const kept = (prev + line).split("\n").slice(-200).join("\n");
     fs.writeFileSync(file, kept);
-  } catch {}
+  } catch {
+    // exit logging must never throw while the host is already exiting
+  }
 }
 
 setInterval(() => {
@@ -1176,7 +1216,9 @@ function handleTermSignal(sig) {
   stopCompanion();
   try {
     pipeServer.close();
-  } catch {}
+  } catch {
+    // server may already be closed; we are exiting anyway
+  }
   process.exit(0);
 }
 process.on("SIGTERM", () => handleTermSignal("SIGTERM"));
