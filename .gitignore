@@ -50,3 +50,9 @@ opencode.json
 
 # Crack workspace (unpacked vendor extension + session captures) — never commit
 crack/
+
+# Editor/dev leftovers that must never be committed (enforced by scripts/check-no-junk.sh)
+*.prev
+__pycache__/
+*.pyc
+*.egg-info/
