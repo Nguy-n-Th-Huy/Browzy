@@ -1,0 +1,19 @@
+name: Lint
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  lint-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # See host/eslint.config.mjs for the rules and why each exists.
+      - name: ESLint (host)
+        working-directory: host
+        run: npm run lint
