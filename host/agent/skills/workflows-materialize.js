@@ -49,6 +49,7 @@
 
 import { buildRecordingDraft } from "./workflows-run.js";
 import { hostOfUrl } from "./workflows-match.js";
+import { isPlainObject } from "../util/is-plain-object.js";
 
 /** Bumped only if the derivation's own record shape ever changes (the draft
  *  it produces is a workflow definition validated by the registry schema,
@@ -321,10 +322,6 @@ const BEARER_PATTERN = /^\s*(bearer|basic)\s+\S/i;
 // 13-19 digits, optionally separated — a payment card is the operator's data,
 // never a step constant.
 const CARD_PATTERN = /^(?:\d[ -]?){12,18}\d$/;
-
-function isPlainObject(value) {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
 
 /** Shannon entropy in bits per character (0 for the empty string). */
 export function entropyBitsPerChar(value) {

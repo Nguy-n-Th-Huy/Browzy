@@ -38,6 +38,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { conversationArtifactsDir, ensureDir, assertSafeId } from "./paths.js";
+import { isPlainObject } from "../util/is-plain-object.js";
 
 // --- Sanitize + allowlist-copy one wire action event -----------------------
 
@@ -64,10 +65,6 @@ const KNOWN_OUTCOME_STATUSES = new Set(["success", "unknown", "error"]);
 // re-enforced independently rather than trusted from the wire.
 const REDACTION_REQUIRED_ACTION_TYPES = new Set(["type"]);
 const REDACTION_REQUIRED_TOOLS = new Set(["javascript_tool"]);
-
-function isPlainObject(v) {
-  return v !== null && typeof v === "object" && !Array.isArray(v);
-}
 
 function sanitizePointer(rawPointer) {
   if (rawPointer === null || rawPointer === undefined) return { ok: true, pointer: null };

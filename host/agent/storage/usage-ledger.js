@@ -22,7 +22,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { agentRoot, ensureDir, assertSafeId } from "./paths.js";
+import { agentRoot, assertSafeId } from "./paths.js";
+import { atomicWriteJson, readJsonSafe } from "../util/json-file.js";
 
 export const USAGE_LEDGER_SCHEMA_VERSION = 1;
 
@@ -49,21 +50,6 @@ export const USAGE_STATUS = Object.freeze({
   LATE: "late",
   UNKNOWN: "unknown"
 });
-
-function atomicWriteJson(file, obj) {
-  ensureDir(path.dirname(file));
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
-  fs.renameSync(tmp, file);
-}
-
-function readJsonSafe(file, fallback) {
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf-8"));
-  } catch {
-    return fallback;
-  }
-}
 
 export function usageLedgerFile(conversationId, root) {
   assertSafeId(conversationId, "conversationId");

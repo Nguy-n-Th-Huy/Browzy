@@ -24,25 +24,10 @@
 // host/agent/storage/transcript-store.js so this fits the existing artifact-
 // reference model rather than inventing a second one.
 
-import fs from "node:fs";
 import path from "node:path";
 
-import { agentRoot, ensureDir } from "./paths.js";
-
-function atomicWriteJson(file, obj) {
-  ensureDir(path.dirname(file));
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
-  fs.renameSync(tmp, file);
-}
-
-function readJsonSafe(file, fallback) {
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf-8"));
-  } catch {
-    return fallback;
-  }
-}
+import { agentRoot } from "./paths.js";
+import { atomicWriteJson, readJsonSafe } from "../util/json-file.js";
 
 export function pendingRecordingsFile() {
   return path.join(agentRoot(), "recordings", "pending.json");

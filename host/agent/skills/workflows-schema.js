@@ -14,6 +14,8 @@
 // definition can never auto-approve a sensitive step: an `autoApprove` (or
 // equivalent) field anywhere in the record is itself a validation error.
 
+import { isPlainObject } from "../util/is-plain-object.js";
+
 export const WORKFLOW_SCHEMA_VERSION = 1;
 
 export const WORKFLOW_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -48,10 +50,6 @@ export class WorkflowValidationError extends Error {
 
 function fail(code, message, details) {
   throw new WorkflowValidationError(code, message, details);
-}
-
-function isPlainObject(value) {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 export function validateWorkflowId(id) {

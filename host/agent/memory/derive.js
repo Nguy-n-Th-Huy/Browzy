@@ -46,6 +46,7 @@ import {
 } from "../skills/workflows-materialize.js";
 import { summarizeIntent, tokenizeIntent } from "./intent.js";
 import { MAX_STEPS, MEMORY_STATES, TASK_MEMORY_SCHEMA_VERSION, newMemoryId } from "./store.js";
+import { isPlainObject } from "../util/is-plain-object.js";
 
 /** Bumped when what derivation reads or keeps changes. */
 export const DERIVE_VERSION = 1;
@@ -65,10 +66,6 @@ export const MEMORY_EXCLUDED_TOOL_REFS = Object.freeze([
 // identity: its label is fine to show, but a memory is never reviewed, so the
 // conservative rule is not to carry it at all.
 const CREDENTIAL_LABEL_PATTERN = /(password|passwd|mật\s*khẩu|otp|one[-\s]?time|cvv|cvc|\bpin\b|mã\s*xác\s*(thực|nhận)|secret|token|api\s*key)/i;
-
-function isPlainObject(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 
 /**
  * Did this run end in a clean, successful completion?

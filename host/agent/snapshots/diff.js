@@ -17,15 +17,13 @@
 // sides, in sorted order so the output is deterministic), never just the keys
 // present on one side.
 
+import { isPlainObject } from "../util/is-plain-object.js";
+
 /** The JSON type of a value, with `array` and `null` named separately. */
 function jsonType(value) {
   if (value === null) return "null";
   if (Array.isArray(value)) return "array";
   return typeof value;
-}
-
-function isPlainObject(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 /** Stable serialization for identity comparison (key order never matters). */

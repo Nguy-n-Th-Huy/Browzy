@@ -17,10 +17,10 @@
 // Completion with no active run reconciles to the SELECTED owner (the claim
 // recorded here) rather than routing to an arbitrary run.
 
-import fs from "node:fs";
 import path from "node:path";
 
-import { agentRoot, ensureDir } from "./paths.js";
+import { agentRoot } from "./paths.js";
+import { atomicWriteJson, readJsonSafe } from "../util/json-file.js";
 
 export const RECORDING_ATTACHMENT_SCHEMA_VERSION = 1;
 
@@ -38,21 +38,6 @@ const TERMINAL_STATES = new Set([
   RECORDING_ATTACHMENT_STATES.UNKNOWN,
   RECORDING_ATTACHMENT_STATES.FAILED
 ]);
-
-function atomicWriteJson(file, obj) {
-  ensureDir(path.dirname(file));
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
-  fs.renameSync(tmp, file);
-}
-
-function readJsonSafe(file, fallback) {
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf-8"));
-  } catch {
-    return fallback;
-  }
-}
 
 export function recordingAttachmentsFile() {
   return path.join(agentRoot(), "recordings", "attachments.json");
