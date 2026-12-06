@@ -25,6 +25,7 @@
 import crypto from "node:crypto";
 
 import { validateWorkflowRecord, WorkflowValidationError } from "./workflows-schema.js";
+import { isPlainObject } from "../util/is-plain-object.js";
 
 /** Ten minutes: long enough to read the evidence and decide, short enough
  *  that a stale card never outlives the drift it addresses by much. */
@@ -46,10 +47,6 @@ export const HEAL_PROPOSAL_STATES = Object.freeze({
 
 export const HEAL_REASON_MAX_CHARS = 500;
 const HEAL_EVIDENCE_MAX_BYTES = 4096;
-
-function isPlainObject(value) {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
 
 function lineKey(owner, workflowId) {
   return `${owner}/${workflowId}`;

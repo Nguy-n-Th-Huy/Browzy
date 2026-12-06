@@ -40,6 +40,7 @@ import path from "node:path";
 import { normalizeHost } from "../skills/workflows-match.js";
 import { assertSafeId, ensureDir, memoryHostDir, memoryRoot } from "../storage/paths.js";
 import { MAX_INTENT_CHARS, MAX_INTENT_TOKENS, tokenOverlap } from "./intent.js";
+import { isPlainObject } from "../util/is-plain-object.js";
 
 export const TASK_MEMORY_SCHEMA_VERSION = 1;
 export const MAX_MEMORY_BYTES = 64 * 1024;
@@ -73,10 +74,6 @@ export class TaskMemoryError extends Error {
     this.name = "TaskMemoryError";
     this.reason = reason;
   }
-}
-
-function isPlainObject(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 function isFiniteNumber(value) {

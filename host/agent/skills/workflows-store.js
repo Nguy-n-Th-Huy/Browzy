@@ -18,6 +18,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { validateWorkflowRecord, validateWorkflowId, WORKFLOW_SCHEMA_VERSION, WorkflowValidationError } from "./workflows-schema.js";
+import { atomicWriteJson } from "../util/json-file.js";
 
 function agentRoot() {
   if (process.env.OCIC_AGENT_HOME) return process.env.OCIC_AGENT_HOME;
@@ -39,13 +40,6 @@ function ensureWorkflowsRoot() {
       fs.chmodSync(workflowsRoot(), 0o700);
     } catch {}
   }
-}
-
-function atomicWriteJson(file, obj) {
-  ensureWorkflowsRoot();
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
-  fs.renameSync(tmp, file);
 }
 
 function readRegistry() {
@@ -90,6 +84,7 @@ function readRegistry() {
 
 function writeRegistry(workflows) {
   const clean = workflows.filter((w) => !w.__quarantined);
+  ensureWorkflowsRoot();
   atomicWriteJson(workflowsRegistryFile(), { schemaVersion: WORKFLOW_SCHEMA_VERSION, workflows: clean });
 }
 

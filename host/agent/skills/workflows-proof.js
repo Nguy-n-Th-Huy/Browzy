@@ -32,6 +32,7 @@ import path from "node:path";
 
 import { workflowsRoot } from "./workflows-store.js";
 import { validateWorkflowId } from "./workflows-schema.js";
+import { isPlainObject } from "../util/is-plain-object.js";
 
 /** The marker line's prefix. Versioned by its own JSON `v` field, not by
  *  changing this token: an older host that does not understand a future
@@ -48,10 +49,6 @@ export const PROOF_STEP_STATUSES = Object.freeze(["ok", "failed", "unexecutable"
 const OUTCOMES = Object.freeze(["ok", "drift", "failed"]);
 
 const EVIDENCE_TEXT_MAX_CHARS = 500;
-
-function isPlainObject(value) {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
 
 function boundedEvidence(evidence) {
   if (evidence === undefined || evidence === null) return "";

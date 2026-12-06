@@ -12,7 +12,6 @@
 // crash mid-write never leaves a half-written file a later read can choke on.
 
 import fs from "node:fs";
-import path from "node:path";
 
 import {
   conversationDir,
@@ -24,6 +23,7 @@ import {
   assertSafeId
 } from "./paths.js";
 import { initConversationMetadataEnvelope } from "./conversation-metadata.js";
+import { atomicWriteJson, readJsonSafe } from "../util/json-file.js";
 
 // The SDK hands each message to us with its tool results in two places: the
 // `tool_result` blocks inside `message.content`, and a flat `tool_use_result`
@@ -67,21 +67,6 @@ export function dedupeMirroredImageData(event) {
   });
   if (!changed) return event;
   return { ...event, message: { ...event.message, tool_use_result: slimMirror } };
-}
-
-function atomicWriteJson(file, obj) {
-  ensureDir(path.dirname(file));
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
-  fs.renameSync(tmp, file);
-}
-
-function readJsonSafe(file, fallback) {
-  try {
-    return JSON.parse(fs.readFileSync(file, "utf-8"));
-  } catch {
-    return fallback;
-  }
 }
 
 // --- Queued-message state (openspec/changes/add-message-queue-and-steering)
